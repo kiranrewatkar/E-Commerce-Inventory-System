@@ -8,6 +8,7 @@ import com.ecommerce.inventory.repository.CategoryRepository;
 import com.ecommerce.inventory.service.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -19,56 +20,59 @@ public class CategoryServiceImpl implements CategoryService {
     private final CategoryRepository categoryRepository;
 
     @Override
+    @Transactional
     public CategoryDto createCategory(CategoryDto categoryDto) {
         if (categoryRepository.existsByName(categoryDto.getName())) {
             throw new ResourceAlreadyExistsException("Category name already exists");
         }
-
         Category category = Category.builder()
                 .name(categoryDto.getName())
                 .description(categoryDto.getDescription())
                 .build();
-
-        Category savedCategory = categoryRepository.save(category);
-        return mapToDto(savedCategory);
+        return mapToDto(categoryRepository.save(category));
     }
 
     @Override
     public CategoryDto getCategoryById(Long id) {
-        Category category = categoryRepository.findById(id)
+        return categoryRepository.findById(id)
+                .map(this::mapToDto)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
-        return mapToDto(category);
     }
 
     @Override
     public List<CategoryDto> getAllCategories() {
-        return categoryRepository.findAll().stream()
-                .map(this::mapToDto)
-                .collect(Collectors.toList());
+        return categoryRepository.findAll().stream().map(this::mapToDto).collect(Collectors.toList());
     }
 
     @Override
+    @Transactional
     public CategoryDto updateCategory(Long id, CategoryDto categoryDto) {
-        Category category = categoryRepository.findById(id)
+        Category existing = categoryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + id));
 
-        if (!category.getName().equals(categoryDto.getName()) && categoryRepository.existsByName(categoryDto.getName())) {
+        if (!existing.getName().equals(categoryDto.getName()) && categoryRepository.existsByName(categoryDto.getName())) {
             throw new ResourceAlreadyExistsException("Category name already exists");
         }
-
-        category.setName(categoryDto.getName());
-        category.setDescription(categoryDto.getDescription());
-
-        Category updatedCategory = categoryRepository.save(category);
-        return mapToDto(updatedCategory);
+        
+        existing.setName(categoryDto.getName());
+        existing.setDescription(categoryDto.getDescription());
+        return mapToDto(categoryRepository.save(existing));
     }
 
     @Override
+    @Transactional
     public void deleteCategory(Long id) {
         if (!categoryRepository.existsById(id)) {
             throw new ResourceNotFoundException("Category not found with id: " + id);
         }
         categoryRepository.deleteById(id);
+    }
+
+    @Override
+    public CategoryDto getCategoryByName(String name) {
+        return categoryRepository.findByNameIgnoreCase(name)
+                .map(this::mapToDto)
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with name: " + name));
     }
 
     private CategoryDto mapToDto(Category category) {

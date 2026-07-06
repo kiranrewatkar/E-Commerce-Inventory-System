@@ -10,7 +10,9 @@ import com.ecommerce.inventory.repository.ProductRepository;
 import com.ecommerce.inventory.service.ProductService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -22,13 +24,13 @@ public class ProductServiceImpl implements ProductService {
     private final CategoryRepository categoryRepository;
 
     @Override
+    @Transactional
     public ProductDto createProduct(ProductDto productDto) {
         if (productRepository.existsBySku(productDto.getSku())) {
-            throw new ResourceAlreadyExistsException("Product with SKU already exists");
+            throw new ResourceAlreadyExistsException("Product with SKU " + productDto.getSku() + " already exists");
         }
-
         Category category = categoryRepository.findById(productDto.getCategoryId())
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + productDto.getCategoryId()));
 
         Product product = Product.builder()
                 .name(productDto.getName())
@@ -38,54 +40,66 @@ public class ProductServiceImpl implements ProductService {
                 .quantity(productDto.getQuantity())
                 .category(category)
                 .build();
-
-        Product savedProduct = productRepository.save(product);
-        return mapToDto(savedProduct);
+        return mapToDto(productRepository.save(product));
     }
 
     @Override
     public ProductDto getProductById(Long id) {
-        Product product = productRepository.findById(id)
+        return productRepository.findById(id)
+                .map(this::mapToDto)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
-        return mapToDto(product);
     }
 
     @Override
     public List<ProductDto> getAllProducts() {
-        return productRepository.findAll().stream()
-                .map(this::mapToDto)
-                .collect(Collectors.toList());
+        return productRepository.findAll().stream().map(this::mapToDto).collect(Collectors.toList());
     }
 
     @Override
+    @Transactional
     public ProductDto updateProduct(Long id, ProductDto productDto) {
-        Product product = productRepository.findById(id)
+        Product existing = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
 
-        if (!product.getSku().equals(productDto.getSku()) && productRepository.existsBySku(productDto.getSku())) {
-            throw new ResourceAlreadyExistsException("Product with SKU already exists");
+        if (!existing.getSku().equals(productDto.getSku()) && productRepository.existsBySku(productDto.getSku())) {
+            throw new ResourceAlreadyExistsException("Product with SKU " + productDto.getSku() + " already exists");
         }
 
         Category category = categoryRepository.findById(productDto.getCategoryId())
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + productDto.getCategoryId()));
 
-        product.setName(productDto.getName());
-        product.setDescription(productDto.getDescription());
-        product.setSku(productDto.getSku());
-        product.setPrice(productDto.getPrice());
-        product.setQuantity(productDto.getQuantity());
-        product.setCategory(category);
+        existing.setName(productDto.getName());
+        existing.setDescription(productDto.getDescription());
+        existing.setSku(productDto.getSku());
+        existing.setPrice(productDto.getPrice());
+        existing.setQuantity(productDto.getQuantity());
+        existing.setCategory(category);
 
-        Product updatedProduct = productRepository.save(product);
-        return mapToDto(updatedProduct);
+        return mapToDto(productRepository.save(existing));
     }
 
     @Override
+    @Transactional
     public void deleteProduct(Long id) {
         if (!productRepository.existsById(id)) {
             throw new ResourceNotFoundException("Product not found with id: " + id);
         }
         productRepository.deleteById(id);
+    }
+
+    @Override
+    public List<ProductDto> getProductsByCategoryName(String categoryName) {
+        return productRepository.findByCategory_Name(categoryName).stream().map(this::mapToDto).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ProductDto> searchProductsByName(String name) {
+        return productRepository.findByNameContainingIgnoreCase(name).stream().map(this::mapToDto).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<ProductDto> getProductsByPriceRange(BigDecimal minPrice, BigDecimal maxPrice) {
+        return productRepository.findByPriceBetween(minPrice, maxPrice).stream().map(this::mapToDto).collect(Collectors.toList());
     }
 
     private ProductDto mapToDto(Product product) {

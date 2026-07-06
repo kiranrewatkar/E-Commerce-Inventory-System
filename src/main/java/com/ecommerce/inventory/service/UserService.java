@@ -1,5 +1,14 @@
 package com.ecommerce.inventory.service;
 
+import com.ecommerce.inventory.model.User;
+
+import java.util.List;
+
 public interface UserService {
-    // Methods for User Management (Optional addition based on standard setup)
+    User createUser(User user);
+    User getUserById(Long id);
+    List<User> getAllUsers();
+    User updateUser(Long id, User user);
+    void deleteUser(Long id);
+    User getUserByEmail(String email);
 }
