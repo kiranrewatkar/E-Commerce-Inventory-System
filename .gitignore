@@ -1,0 +1,28 @@
+.mvn/
+mvnw
+mvnw.cmd
+target/
+*.class
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+
+# Eclipse
+.project
+.classpath
+.settings/
+.metadata/
+
+# MacOS
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Application Specific
+*.env
+application-local.properties
+application-dev.properties
