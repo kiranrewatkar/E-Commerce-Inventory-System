@@ -9,6 +9,8 @@ import com.ecommerce.inventory.repository.CategoryRepository;
 import com.ecommerce.inventory.repository.ProductRepository;
 import com.ecommerce.inventory.service.ProductService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,8 +53,8 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
-    public List<ProductDto> getAllProducts() {
-        return productRepository.findAll().stream().map(this::mapToDto).collect(Collectors.toList());
+    public Page<ProductDto> getAllProducts(Pageable pageable) {
+        return productRepository.findAll(pageable).map(this::mapToDto);
     }
 
     @Override
