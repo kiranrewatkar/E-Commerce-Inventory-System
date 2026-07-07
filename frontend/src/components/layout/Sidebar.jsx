@@ -23,7 +23,7 @@ const Sidebar = ({ mobileOpen, handleDrawerToggle }) => {
 
   const menuItems = [
     { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard', disabled: false },
-    { text: 'Products', icon: <InventoryIcon />, path: '/dashboard/products', disabled: true },
+    { text: 'Products', icon: <InventoryIcon />, path: '/dashboard/products', disabled: false },
     { text: 'Categories', icon: <CategoryIcon />, path: '/dashboard/categories', disabled: false },
   ];
 

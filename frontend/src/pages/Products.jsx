@@ -1,119 +1,293 @@
-import { useState, useEffect } from 'react';
-import api from '../api/axiosConfig';
-import { Search, Plus } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { 
+  Box, Typography, Button, IconButton, Dialog, DialogTitle, 
+  DialogContent, DialogActions, TextField, MenuItem, InputAdornment
+} from '@mui/material';
+import { DataGrid } from '@mui/x-data-grid';
+import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Search as SearchIcon, Visibility as ViewIcon } from '@mui/icons-material';
+import { useForm } from 'react-hook-form';
+import { toast } from 'react-toastify';
+import axiosClient from '../api/axiosClient';
 
-export default function Products() {
+const Products = () => {
   const [products, setProducts] = useState([]);
-  const [page, setPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [search, setSearch] = useState('');
+  const [totalElements, setTotalElements] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [paginationModel, setPaginationModel] = useState({ page: 0, pageSize: 10 });
+  const [sortModel, setSortModel] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const [categories, setCategories] = useState([]);
+
+  const [openForm, setOpenForm] = useState(false);
+  const [editingProduct, setEditingProduct] = useState(null);
   
+  const [openDelete, setOpenDelete] = useState(false);
+  const [productToDelete, setProductToDelete] = useState(null);
+
+  const [openView, setOpenView] = useState(false);
+  const [viewProduct, setViewProduct] = useState(null);
+
+  const { register, handleSubmit, reset, formState: { errors }, setValue } = useForm();
+
+  const fetchCategories = async () => {
+    try {
+      const response = await axiosClient.get('/categories');
+      setCategories(response.data);
+    } catch (error) {
+      toast.error('Failed to load categories');
+    }
+  };
+
+  const fetchProducts = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      if (searchQuery) {
+        const response = await axiosClient.get(`/products/search?name=${searchQuery}`);
+        setProducts(response.data);
+        setTotalElements(response.data.length);
+      } else {
+        let url = `/products?page=${paginationModel.page}&size=${paginationModel.pageSize}`;
+        if (sortModel.length > 0) {
+          url += `&sortBy=${sortModel[0].field}&direction=${sortModel[0].sort}`;
+        } else {
+          url += `&sortBy=id&direction=desc`;
+        }
+        const response = await axiosClient.get(url);
+        setProducts(response.data.content);
+        setTotalElements(response.data.totalElements);
+      }
+    } catch (error) {
+      toast.error('Failed to load products');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [paginationModel, sortModel, searchQuery]);
+
+  useEffect(() => {
+    fetchCategories();
+  }, []);
+
   useEffect(() => {
     fetchProducts();
-  }, [page]);
+  }, [fetchProducts]);
 
-  const fetchProducts = async () => {
-    try {
-      const res = await api.get(`/products?page=${page}&size=10&sortBy=id`);
-      setProducts(res.data?.content || []);
-      setTotalPages(res.data?.totalPages || 1);
-    } catch (error) {
-      console.error(error);
-    }
+  const handleSearchChange = (e) => {
+    setSearchQuery(e.target.value);
+    setPaginationModel({ page: 0, pageSize: 10 });
   };
 
-  const handleSearch = async () => {
-    if (!search) {
+  const handleOpenAdd = () => {
+    reset({ name: '', description: '', sku: '', price: '', quantity: '', categoryId: '' });
+    setEditingProduct(null);
+    setOpenForm(true);
+  };
+
+  const handleOpenEdit = (product) => {
+    setEditingProduct(product);
+    setValue('name', product.name);
+    setValue('description', product.description || '');
+    setValue('sku', product.sku);
+    setValue('price', product.price);
+    setValue('quantity', product.quantity);
+    setValue('categoryId', product.categoryId);
+    setOpenForm(true);
+  };
+
+  const handleCloseForm = () => {
+    setOpenForm(false);
+    reset();
+  };
+
+  const onSubmitForm = async (data) => {
+    try {
+      if (editingProduct) {
+        await axiosClient.put(`/products/${editingProduct.id}`, data);
+        toast.success('Product updated successfully');
+      } else {
+        await axiosClient.post('/products', data);
+        toast.success('Product created successfully');
+      }
+      handleCloseForm();
       fetchProducts();
-      return;
-    }
-    try {
-      const res = await api.get(`/products/search?name=${search}`);
-      setProducts(res.data || []);
-      setTotalPages(1);
     } catch (error) {
-      console.error(error);
+      toast.error(error.response?.data?.error || 'Operation failed');
     }
   };
+
+  const handleOpenDelete = (product) => {
+    setProductToDelete(product);
+    setOpenDelete(true);
+  };
+
+  const confirmDelete = async () => {
+    try {
+      await axiosClient.delete(`/products/${productToDelete.id}`);
+      toast.success('Product deleted successfully');
+      setOpenDelete(false);
+      fetchProducts();
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Failed to delete product');
+    }
+  };
+
+  const handleOpenView = (product) => {
+    setViewProduct(product);
+    setOpenView(true);
+  };
+
+  const columns = [
+    { field: 'id', headerName: 'ID', width: 70 },
+    { field: 'name', headerName: 'Name', flex: 1 },
+    { field: 'sku', headerName: 'SKU', width: 130 },
+    { field: 'price', headerName: 'Price ($)', type: 'number', width: 110 },
+    { field: 'quantity', headerName: 'Qty', type: 'number', width: 90 },
+    { 
+      field: 'categoryId', 
+      headerName: 'Category', 
+      width: 150,
+      valueGetter: (params) => {
+        const cat = categories.find(c => c.id === params.row.categoryId);
+        return cat ? cat.name : 'Unknown';
+      }
+    },
+    {
+      field: 'actions',
+      headerName: 'Actions',
+      sortable: false,
+      width: 150,
+      renderCell: (params) => (
+        <Box>
+          <IconButton size="small" color="info" onClick={() => handleOpenView(params.row)}>
+            <ViewIcon fontSize="small" />
+          </IconButton>
+          <IconButton size="small" color="primary" onClick={() => handleOpenEdit(params.row)}>
+            <EditIcon fontSize="small" />
+          </IconButton>
+          <IconButton size="small" color="error" onClick={() => handleOpenDelete(params.row)}>
+            <DeleteIcon fontSize="small" />
+          </IconButton>
+        </Box>
+      )
+    }
+  ];
 
   return (
-    <div>
-      <div className="page-header">
-        <h1>Products</h1>
-        <button style={{ width: 'auto', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Plus size={18} /> Add Product
-        </button>
-      </div>
+    <Box sx={{ height: '100%', width: '100%', display: 'flex', flexDirection: 'column' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Typography variant="h4" fontWeight="bold">Products</Typography>
+        <Button variant="contained" startIcon={<AddIcon />} onClick={handleOpenAdd}>
+          Add Product
+        </Button>
+      </Box>
 
-      <div className="glass-card" style={{ padding: '1.5rem' }}>
-        <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem' }}>
-          <input 
-            type="text" 
-            placeholder="Search products by name..." 
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-            style={{ margin: 0 }}
-          />
-          <button onClick={handleSearch} style={{ width: 'auto', background: 'rgba(255,255,255,0.1)' }}>
-            <Search size={18} />
-          </button>
-        </div>
+      <Box sx={{ mb: 3 }}>
+        <TextField
+          label="Search by name"
+          variant="outlined"
+          size="small"
+          value={searchQuery}
+          onChange={handleSearchChange}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon />
+              </InputAdornment>
+            ),
+          }}
+          sx={{ width: 300 }}
+        />
+      </Box>
 
-        <table>
-          <thead>
-            <tr>
-              <th>SKU</th>
-              <th>Name</th>
-              <th>Category ID</th>
-              <th>Price</th>
-              <th>Quantity</th>
-            </tr>
-          </thead>
-          <tbody>
-            {products.map(p => (
-              <tr key={p.id}>
-                <td>{p.sku}</td>
-                <td>{p.name}</td>
-                <td>{p.categoryId}</td>
-                <td>${p.price.toFixed(2)}</td>
-                <td>
-                  <span className="badge" style={{ background: p.quantity > 10 ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)', color: p.quantity > 10 ? 'var(--success-color)' : 'var(--error-color)' }}>
-                    {p.quantity}
-                  </span>
-                </td>
-              </tr>
-            ))}
-            {products.length === 0 && (
-              <tr>
-                <td colSpan="5" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>No products found.</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+      <Box sx={{ flexGrow: 1, bgcolor: 'background.paper', borderRadius: 1, boxShadow: 1, overflow: 'hidden' }}>
+        <DataGrid
+          rows={products}
+          columns={columns}
+          rowCount={totalElements}
+          loading={isLoading}
+          paginationModel={paginationModel}
+          onPaginationModelChange={setPaginationModel}
+          paginationMode={searchQuery ? "client" : "server"}
+          sortModel={sortModel}
+          onSortModelChange={setSortModel}
+          sortingMode={searchQuery ? "client" : "server"}
+          pageSizeOptions={[5, 10, 25, 50]}
+          disableRowSelectionOnClick
+          autoHeight={false}
+          sx={{ height: 600 }}
+        />
+      </Box>
 
-        {totalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '1rem', marginTop: '1.5rem' }}>
-            <button 
-              onClick={() => setPage(p => Math.max(0, p - 1))} 
-              disabled={page === 0}
-              style={{ width: 'auto', background: 'rgba(255,255,255,0.1)' }}
+      {/* Add/Edit Dialog */}
+      <Dialog open={openForm} onClose={handleCloseForm} fullWidth maxWidth="sm">
+        <DialogTitle>{editingProduct ? 'Edit Product' : 'Add New Product'}</DialogTitle>
+        <form onSubmit={handleSubmit(onSubmitForm)}>
+          <DialogContent>
+            <TextField margin="dense" label="Name" fullWidth {...register('name', { required: 'Required' })} error={!!errors.name} helperText={errors.name?.message} />
+            <TextField margin="dense" label="SKU" fullWidth {...register('sku', { required: 'Required' })} error={!!errors.sku} helperText={errors.sku?.message} />
+            <TextField margin="dense" label="Price" type="number" inputProps={{ step: "0.01" }} fullWidth {...register('price', { required: 'Required' })} error={!!errors.price} helperText={errors.price?.message} />
+            <TextField margin="dense" label="Quantity" type="number" fullWidth {...register('quantity', { required: 'Required' })} error={!!errors.quantity} helperText={errors.quantity?.message} />
+            
+            <TextField 
+              select 
+              margin="dense" 
+              label="Category" 
+              fullWidth 
+              defaultValue={editingProduct?.categoryId || ""}
+              {...register('categoryId', { required: 'Required' })} 
+              error={!!errors.categoryId} 
+              helperText={errors.categoryId?.message}
             >
-              Previous
-            </button>
-            <span style={{ color: 'var(--text-muted)' }}>
-              Page {page + 1} of {totalPages}
-            </span>
-            <button 
-              onClick={() => setPage(p => Math.min(totalPages - 1, p + 1))} 
-              disabled={page === totalPages - 1}
-              style={{ width: 'auto', background: 'rgba(255,255,255,0.1)' }}
-            >
-              Next
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+              {categories.map((cat) => (
+                <MenuItem key={cat.id} value={cat.id}>{cat.name}</MenuItem>
+              ))}
+            </TextField>
+
+            <TextField margin="dense" label="Description" multiline rows={3} fullWidth {...register('description')} sx={{ mt: 2 }} />
+          </DialogContent>
+          <DialogActions sx={{ p: 2, pt: 0 }}>
+            <Button onClick={handleCloseForm} color="inherit">Cancel</Button>
+            <Button type="submit" variant="contained">{editingProduct ? 'Update' : 'Create'}</Button>
+          </DialogActions>
+        </form>
+      </Dialog>
+
+      {/* Delete Dialog */}
+      <Dialog open={openDelete} onClose={() => setOpenDelete(false)}>
+        <DialogTitle>Confirm Delete</DialogTitle>
+        <DialogContent>
+          <Typography>Delete product "{productToDelete?.name}"? This action is irreversible.</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenDelete(false)} color="inherit">Cancel</Button>
+          <Button onClick={confirmDelete} color="error" variant="contained">Delete</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* View Dialog */}
+      <Dialog open={openView} onClose={() => setOpenView(false)} fullWidth maxWidth="sm">
+        <DialogTitle>Product Details</DialogTitle>
+        <DialogContent dividers>
+          {viewProduct && (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Typography><strong>ID:</strong> {viewProduct.id}</Typography>
+              <Typography><strong>Name:</strong> {viewProduct.name}</Typography>
+              <Typography><strong>SKU:</strong> {viewProduct.sku}</Typography>
+              <Typography><strong>Price:</strong> ${viewProduct.price}</Typography>
+              <Typography><strong>Quantity:</strong> {viewProduct.quantity}</Typography>
+              <Typography>
+                <strong>Category:</strong> {categories.find(c => c.id === viewProduct.categoryId)?.name || 'Unknown'}
+              </Typography>
+              <Typography><strong>Description:</strong> {viewProduct.description || 'N/A'}</Typography>
+            </Box>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenView(false)} variant="contained">Close</Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
-}
+};
+
+export default Products;
