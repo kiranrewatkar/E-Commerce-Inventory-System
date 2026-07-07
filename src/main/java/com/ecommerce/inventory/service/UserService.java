@@ -1,14 +1,14 @@
 package com.ecommerce.inventory.service;
 
-import com.ecommerce.inventory.model.User;
+import com.ecommerce.inventory.dto.UserDto;
 
 import java.util.List;
 
 public interface UserService {
-    User createUser(User user);
-    User getUserById(Long id);
-    List<User> getAllUsers();
-    User updateUser(Long id, User user);
+    UserDto createUser(UserDto userDto);
+    UserDto getUserById(Long id);
+    List<UserDto> getAllUsers();
+    UserDto updateUser(Long id, UserDto userDto);
     void deleteUser(Long id);
-    User getUserByEmail(String email);
+    UserDto getUserByEmail(String email);
 }

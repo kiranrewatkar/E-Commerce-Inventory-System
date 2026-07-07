@@ -11,7 +11,7 @@ import java.util.Optional;
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findByNameContainingIgnoreCase(String name);
-    List<Product> findByCategoryId(Long categoryId);
+    List<Product> findByCategory_Id(Long categoryId);
     List<Product> findByPriceBetween(BigDecimal minPrice, BigDecimal maxPrice);
     boolean existsBySku(String sku);
     List<Product> findByCategory_Name(String categoryName);

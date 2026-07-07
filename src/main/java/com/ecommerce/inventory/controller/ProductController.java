@@ -40,20 +40,26 @@ public class ProductController {
     }
 
     @GetMapping
-    @Operation(summary = "Get all products with pagination and sorting")
+    @Operation(summary = "Get all products with pagination and sorting. sortBy accepts any valid product field name (e.g. id, name, price).")
     public ResponseEntity<Page<ProductDto>> getAllProducts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "id", required = false) String sortBy) {
-        
-        Pageable pageable = PageRequest.of(page, size, Sort.by(sortBy));
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String direction) {
+
+        Sort sort = direction.equalsIgnoreCase("desc")
+                ? Sort.by(sortBy).descending()
+                : Sort.by(sortBy).ascending();
+        Pageable pageable = PageRequest.of(page, size, sort);
         return ResponseEntity.ok(productService.getAllProducts(pageable));
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Update an existing product")
-    public ResponseEntity<ProductDto> updateProduct(@PathVariable Long id, @Valid @RequestBody ProductDto productDto) {
+    public ResponseEntity<ProductDto> updateProduct(
+            @PathVariable Long id,
+            @Valid @RequestBody ProductDto productDto) {
         return ResponseEntity.ok(productService.updateProduct(id, productDto));
     }
 
@@ -72,15 +78,15 @@ public class ProductController {
     }
 
     @GetMapping("/search")
-    @Operation(summary = "Search products by name")
+    @Operation(summary = "Search products by name (case-insensitive, partial match)")
     public ResponseEntity<List<ProductDto>> searchProductsByName(@RequestParam String name) {
         return ResponseEntity.ok(productService.searchProductsByName(name));
     }
 
     @GetMapping("/filter")
-    @Operation(summary = "Filter products by price range")
+    @Operation(summary = "Filter products by price range (inclusive)")
     public ResponseEntity<List<ProductDto>> getProductsByPriceRange(
-            @RequestParam BigDecimal minPrice, 
+            @RequestParam BigDecimal minPrice,
             @RequestParam BigDecimal maxPrice) {
         return ResponseEntity.ok(productService.getProductsByPriceRange(minPrice, maxPrice));
     }
