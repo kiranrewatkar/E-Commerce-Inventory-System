@@ -1,28 +1,33 @@
-.mvn/
-mvnw
-mvnw.cmd
+# Java / Maven
 target/
 *.class
 
-# IntelliJ IDEA
+# Node
+node_modules/
+dist/
+
+# IDE
 .idea/
+.vscode/
 *.iml
-*.iws
 
-# Eclipse
-.project
-.classpath
-.settings/
-.metadata/
-
-# MacOS
+# OS
 .DS_Store
+Thumbs.db
 
 # Logs
 *.log
-logs/
 
-# Application Specific
-*.env
-application-local.properties
-application-dev.properties
+# Environment
+.env
+.env.*
+
+# Build
+out/
+build/
+
+# Coverage
+coverage/
+
+# Misc
+*.swp
