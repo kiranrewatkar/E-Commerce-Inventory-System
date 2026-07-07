@@ -233,7 +233,7 @@ const Products = () => {
               margin="dense" 
               label="Category" 
               fullWidth 
-              defaultValue={editingProduct?.categoryId || ""}
+              defaultValue=""
               {...register('categoryId', { required: 'Required' })} 
               error={!!errors.categoryId} 
               helperText={errors.categoryId?.message}
