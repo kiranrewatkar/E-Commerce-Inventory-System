@@ -22,10 +22,9 @@ const Sidebar = ({ mobileOpen, handleDrawerToggle }) => {
   const location = useLocation();
 
   const menuItems = [
-    { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-    // Placeholders for future features, disabled for now
+    { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard', disabled: false },
     { text: 'Products', icon: <InventoryIcon />, path: '/dashboard/products', disabled: true },
-    { text: 'Categories', icon: <CategoryIcon />, path: '/dashboard/categories', disabled: true },
+    { text: 'Categories', icon: <CategoryIcon />, path: '/dashboard/categories', disabled: false },
   ];
 
   const drawerContent = (
@@ -64,7 +63,7 @@ const Sidebar = ({ mobileOpen, handleDrawerToggle }) => {
         variant="temporary"
         open={mobileOpen}
         onClose={handleDrawerToggle}
-        ModalProps={{ keepMounted: true }} // Better open performance on mobile.
+        ModalProps={{ keepMounted: true }}
         sx={{
           display: { xs: 'block', sm: 'none' },
           '& .MuiDrawer-paper': { boxSizing: 'border-box', width: drawerWidth },

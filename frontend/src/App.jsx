@@ -14,6 +14,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
 import DashboardLayout from './components/layout/DashboardLayout';
 import DashboardHome from './pages/DashboardHome';
+import Categories from './pages/Categories';
 
 const NotFound = () => <div>404 Not Found</div>;
 
@@ -35,7 +36,8 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<DashboardLayout />}>
                 <Route index element={<DashboardHome />} />
-                {/* Future routes: products, categories will go here */}
+                <Route path="categories" element={<Categories />} />
+                {/* Future routes: products */}
               </Route>
             </Route>
 
