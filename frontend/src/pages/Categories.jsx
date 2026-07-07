@@ -3,9 +3,9 @@ import {
   Box, Typography, Button, Table, TableBody, TableCell, 
   TableContainer, TableHead, TableRow, Paper, IconButton, 
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, 
-  CircularProgress 
+  Skeleton, Stack
 } from '@mui/material';
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon } from '@mui/icons-material';
+import { Add, Edit, Delete, Inbox } from '@mui/icons-material';
 import { useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import axiosClient from '../api/axiosClient';
@@ -34,27 +34,11 @@ const Categories = () => {
     }
   };
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
+  useEffect(() => { fetchCategories(); }, []);
 
-  const handleOpenAdd = () => {
-    reset();
-    setEditingCategory(null);
-    setOpenForm(true);
-  };
-
-  const handleOpenEdit = (category) => {
-    setEditingCategory(category);
-    setValue('name', category.name);
-    setValue('description', category.description || '');
-    setOpenForm(true);
-  };
-
-  const handleCloseForm = () => {
-    setOpenForm(false);
-    reset();
-  };
+  const handleOpenAdd = () => { reset(); setEditingCategory(null); setOpenForm(true); };
+  const handleOpenEdit = (category) => { setEditingCategory(category); setValue('name', category.name); setValue('description', category.description || ''); setOpenForm(true); };
+  const handleCloseForm = () => { setOpenForm(false); reset(); };
 
   const onSubmitForm = async (data) => {
     try {
@@ -72,126 +56,95 @@ const Categories = () => {
     }
   };
 
-  const handleOpenDelete = (category) => {
-    setCategoryToDelete(category);
-    setOpenDelete(true);
-  };
-
-  const handleCloseDelete = () => {
-    setOpenDelete(false);
-    setCategoryToDelete(null);
-  };
+  const handleOpenDelete = (category) => { setCategoryToDelete(category); setOpenDelete(true); };
+  const handleCloseDelete = () => { setOpenDelete(false); setCategoryToDelete(null); };
 
   const confirmDelete = async () => {
     try {
       await axiosClient.delete(`/categories/${categoryToDelete.id}`);
-      toast.success('Category deleted successfully');
+      toast.success('Category deleted');
       handleCloseDelete();
       fetchCategories();
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Failed to delete category');
+      toast.error('Failed to delete category');
     }
   };
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
+    <Box sx={{ pt: 2 }}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={4}>
         <Typography variant="h4" fontWeight="bold">Categories</Typography>
-        <Button 
-          variant="contained" 
-          startIcon={<AddIcon />} 
-          onClick={handleOpenAdd}
-        >
-          Add Category
-        </Button>
-      </Box>
+        <Button variant="contained" startIcon={<Add />} onClick={handleOpenAdd}>Add Category</Button>
+      </Stack>
 
-      <TableContainer component={Paper} elevation={2}>
-        {isLoading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', p: 5 }}>
-            <CircularProgress />
-          </Box>
-        ) : (
-          <Table>
-            <TableHead sx={{ bgcolor: 'grey.100' }}>
+      <TableContainer component={Paper} elevation={1} sx={{ borderRadius: 2 }}>
+        <Table>
+          <TableHead sx={{ bgcolor: 'action.hover' }}>
+            <TableRow>
+              <TableCell fontWeight="bold">ID</TableCell>
+              <TableCell fontWeight="bold">Name</TableCell>
+              <TableCell fontWeight="bold">Description</TableCell>
+              <TableCell align="right" fontWeight="bold">Actions</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {isLoading ? (
+              Array.from(new Array(3)).map((_, index) => (
+                <TableRow key={index}>
+                  <TableCell><Skeleton animation="wave" /></TableCell>
+                  <TableCell><Skeleton animation="wave" /></TableCell>
+                  <TableCell><Skeleton animation="wave" /></TableCell>
+                  <TableCell><Skeleton animation="wave" /></TableCell>
+                </TableRow>
+              ))
+            ) : categories.length === 0 ? (
               <TableRow>
-                <TableCell><b>ID</b></TableCell>
-                <TableCell><b>Name</b></TableCell>
-                <TableCell><b>Description</b></TableCell>
-                <TableCell align="right"><b>Actions</b></TableCell>
+                <TableCell colSpan={4}>
+                  <Stack alignItems="center" justifyContent="center" spacing={2} py={6} color="text.secondary">
+                    <Inbox sx={{ fontSize: 48, opacity: 0.5 }} />
+                    <Typography variant="h6">No categories found</Typography>
+                  </Stack>
+                </TableCell>
               </TableRow>
-            </TableHead>
-            <TableBody>
-              {categories.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={4} align="center" sx={{ py: 3 }}>
-                    No categories found.
+            ) : (
+              categories.map((row) => (
+                <TableRow key={row.id} hover>
+                  <TableCell>{row.id}</TableCell>
+                  <TableCell fontWeight="500">{row.name}</TableCell>
+                  <TableCell color="text.secondary">{row.description || '-'}</TableCell>
+                  <TableCell align="right">
+                    <IconButton color="primary" onClick={() => handleOpenEdit(row)} size="small"><Edit /></IconButton>
+                    <IconButton color="error" onClick={() => handleOpenDelete(row)} size="small"><Delete /></IconButton>
                   </TableCell>
                 </TableRow>
-              ) : (
-                categories.map((row) => (
-                  <TableRow key={row.id} hover>
-                    <TableCell>{row.id}</TableCell>
-                    <TableCell>{row.name}</TableCell>
-                    <TableCell>{row.description || '-'}</TableCell>
-                    <TableCell align="right">
-                      <IconButton color="primary" onClick={() => handleOpenEdit(row)}>
-                        <EditIcon />
-                      </IconButton>
-                      <IconButton color="error" onClick={() => handleOpenDelete(row)}>
-                        <DeleteIcon />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        )}
+              ))
+            )}
+          </TableBody>
+        </Table>
       </TableContainer>
 
       <Dialog open={openForm} onClose={handleCloseForm} fullWidth maxWidth="sm">
         <DialogTitle>{editingCategory ? 'Edit Category' : 'Add New Category'}</DialogTitle>
         <form onSubmit={handleSubmit(onSubmitForm)}>
-          <DialogContent>
-            <TextField
-              margin="dense"
-              label="Category Name"
-              fullWidth
-              variant="outlined"
-              {...register('name', { required: 'Name is required' })}
-              error={!!errors.name}
-              helperText={errors.name?.message}
-            />
-            <TextField
-              margin="dense"
-              label="Description"
-              fullWidth
-              variant="outlined"
-              multiline
-              rows={3}
-              {...register('description')}
-              sx={{ mt: 2 }}
-            />
+          <DialogContent dividers>
+            <Stack spacing={2}>
+              <TextField label="Category Name" fullWidth {...register('name', { required: 'Name is required' })} error={!!errors.name} helperText={errors.name?.message} />
+              <TextField label="Description" fullWidth multiline rows={3} {...register('description')} />
+            </Stack>
           </DialogContent>
-          <DialogActions sx={{ p: 2, pt: 0 }}>
+          <DialogActions sx={{ p: 2 }}>
             <Button onClick={handleCloseForm} color="inherit">Cancel</Button>
-            <Button type="submit" variant="contained">
-              {editingCategory ? 'Update' : 'Create'}
-            </Button>
+            <Button type="submit" variant="contained">{editingCategory ? 'Update' : 'Create'}</Button>
           </DialogActions>
         </form>
       </Dialog>
 
       <Dialog open={openDelete} onClose={handleCloseDelete}>
         <DialogTitle>Confirm Delete</DialogTitle>
-        <DialogContent>
-          <Typography>
-            Are you sure you want to delete the category "{categoryToDelete?.name}"? 
-            This action cannot be undone.
-          </Typography>
+        <DialogContent dividers>
+          <Typography>Are you sure you want to delete <b>{categoryToDelete?.name}</b>? This action cannot be undone.</Typography>
         </DialogContent>
-        <DialogActions>
+        <DialogActions sx={{ p: 2 }}>
           <Button onClick={handleCloseDelete} color="inherit">Cancel</Button>
           <Button onClick={confirmDelete} color="error" variant="contained">Delete</Button>
         </DialogActions>

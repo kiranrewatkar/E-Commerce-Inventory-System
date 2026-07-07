@@ -1,14 +1,10 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { ThemeProvider, CssBaseline } from '@mui/material';
+import { CssBaseline } from '@mui/material';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import '@fontsource/roboto/300.css';
-import '@fontsource/roboto/400.css';
-import '@fontsource/roboto/500.css';
-import '@fontsource/roboto/700.css';
 
-import theme from './theme';
+import { ThemeContextProvider, useThemeContext } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
@@ -16,18 +12,17 @@ import DashboardLayout from './components/layout/DashboardLayout';
 import DashboardHome from './pages/DashboardHome';
 import Categories from './pages/Categories';
 import Products from './pages/Products';
+import NotFound from './pages/NotFound';
 
-const NotFound = () => <div>404 Not Found</div>;
-
-// Component to handle root redirect based on auth status
 const RootRedirect = () => {
   const { isAuthenticated } = useAuth();
   return isAuthenticated ? <Navigate to="/dashboard" replace /> : <Navigate to="/login" replace />;
 };
 
-function App() {
+const AppContent = () => {
+  const { mode } = useThemeContext();
   return (
-    <ThemeProvider theme={theme}>
+    <>
       <CssBaseline />
       <AuthProvider>
         <Router>
@@ -47,8 +42,16 @@ function App() {
           </Routes>
         </Router>
       </AuthProvider>
-      <ToastContainer position="bottom-right" />
-    </ThemeProvider>
+      <ToastContainer position="bottom-right" theme={mode} />
+    </>
+  );
+};
+
+function App() {
+  return (
+    <ThemeContextProvider>
+      <AppContent />
+    </ThemeContextProvider>
   );
 }
 
