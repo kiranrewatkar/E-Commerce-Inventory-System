@@ -12,17 +12,9 @@ import theme from './theme';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/Login';
+import DashboardLayout from './components/layout/DashboardLayout';
+import DashboardHome from './pages/DashboardHome';
 
-// Placeholder components
-const Dashboard = () => {
-  const { logout } = useAuth();
-  return (
-    <div style={{ padding: '20px' }}>
-      <h1>Dashboard (Protected)</h1>
-      <button onClick={logout}>Logout</button>
-    </div>
-  );
-};
 const NotFound = () => <div>404 Not Found</div>;
 
 // Component to handle root redirect based on auth status
@@ -41,8 +33,10 @@ function App() {
             <Route path="/login" element={<Login />} />
             
             <Route element={<ProtectedRoute />}>
-              <Route path="/dashboard" element={<Dashboard />} />
-              {/* Add more protected routes here later */}
+              <Route path="/dashboard" element={<DashboardLayout />}>
+                <Route index element={<DashboardHome />} />
+                {/* Future routes: products, categories will go here */}
+              </Route>
             </Route>
 
             <Route path="/" element={<RootRedirect />} />
